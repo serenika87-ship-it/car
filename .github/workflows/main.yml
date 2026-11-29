@@ -7,19 +7,34 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      
       - name: Set up JDK
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
+      
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+
+      # Шаг для диагностики: показываем, что лежит в корне
+      - name: List directory structure
+        run: ls -R
+
+      # Пробуем собрать. Если у вас проект в корне (без папки app), эта команда сработает.
+      # Если проект в папке app, Gradle сам её увидит через settings.gradle.
       - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        continue-on-error: false
+
+      # Загрузка артефакта (попробуем найти APK в стандартных местах)
       - name: Upload APK
         uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: CarADB-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: CarADB-APK-Build
+          path: |
+            **/build/outputs/apk/**/*.apk
+            **/build/outputs/bundle/**/*.aab
